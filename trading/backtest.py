@@ -182,7 +182,7 @@ class KronosBacktester:
         # State
         capital = self.config.initial_capital
         position = 0
-        entry_price = 0.0
+        entry_cost = 0.0
 
         equity_records = []
         signal_records = []
@@ -250,7 +250,7 @@ class KronosBacktester:
                     cost = shares * exec_price * (1 + self.config.commission)
                     capital -= cost
                     position = shares
-                    entry_price = exec_price
+                    entry_cost = cost  # Includes the entry commission already debited from cash.
                     trade_records.append({
                         "timestamp": timestamps.iloc[i],
                         "action": "BUY",
@@ -262,7 +262,7 @@ class KronosBacktester:
             elif signal.direction == -1 and position > 0:
                 # SELL
                 proceeds = position * exec_price * (1 - self.config.commission)
-                pnl = proceeds - position * entry_price
+                pnl = proceeds - entry_cost
                 capital += proceeds
                 trade_records.append({
                     "timestamp": timestamps.iloc[i],
@@ -273,7 +273,7 @@ class KronosBacktester:
                     "pnl": pnl,
                 })
                 position = 0
-                entry_price = 0.0
+                entry_cost = 0.0
 
             # Mark-to-market
             portfolio_val = capital + position * current_close
@@ -284,7 +284,7 @@ class KronosBacktester:
         if position > 0:
             last_price = float(df["close"].iloc[-1])
             proceeds = position * last_price * (1 - self.config.commission)
-            pnl = proceeds - position * entry_price
+            pnl = proceeds - entry_cost
             capital += proceeds
             trade_records.append({
                 "timestamp": timestamps.iloc[-1],
@@ -296,7 +296,7 @@ class KronosBacktester:
                 "reason": "final_close",
             })
             position = 0
-            entry_price = 0.0
+            entry_cost = 0.0
             equity_records.append((timestamps.iloc[-1], capital))
 
         # Build results
